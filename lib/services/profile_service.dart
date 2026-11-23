@@ -1,9 +1,10 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:salemina_data/constants.dart';
 
 Future<Map<String, dynamic>> fetchProfileData(String username) async {
   final url =
-      Uri.parse('http://194.147.222.179:3005/api/product/status/$username');
+      Uri.parse('$baseUrl/api/product/status/$username');
 
   try {
     final response = await http.get(url);

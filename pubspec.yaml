@@ -89,8 +89,8 @@ flutter:
   fonts:
     - family: Yekan
       fonts:
-        - asset: assets/fonts/Yekan-Bakh-regular.ttf
-        - asset: assets/fonts/Yekan-Bakh-bold.ttf
+        - asset: assets/fonts/Yekan-Bakh-Regular.ttf
+        - asset: assets/fonts/Yekan-Bakh-Bold.ttf
           weight: 900
   #         style: italic
   #   - family: Trajan Pro

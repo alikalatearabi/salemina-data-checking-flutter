@@ -6,6 +6,7 @@ import 'package:salemina_data/screens/product/product_page.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'package:salemina_data/services/curved_top_clipper.dart';
+import 'package:salemina_data/constants.dart';
 
 class ScannerSection extends StatefulWidget {
   final TextEditingController barcodeController;
@@ -93,7 +94,7 @@ class ScannerSectionState extends State<ScannerSection> {
   }
 
   Future<dynamic> fetchProductData(String barcode) async {
-    final url = 'http://194.147.222.179:3005/api/product/$barcode';
+    final url = '$baseUrl/api/product/$barcode';
     final httpClient = HttpClient();
 
     try {

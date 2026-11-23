@@ -3,10 +3,11 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:salemina_data/shared/popup.dart';
+import 'package:salemina_data/constants.dart';
 
 Future<void> uploadMainImageApi(BuildContext context, File imageFile) async {
   _showLoadingDialog(context);
-  String url = 'http://194.147.222.179:3005/api/product/image/main';
+  String url = '$baseUrl/api/product/image/main';
 
   var request = http.MultipartRequest('POST', Uri.parse(url));
   request.files.add(await http.MultipartFile.fromPath('image', imageFile.path));
@@ -24,7 +25,7 @@ Future<void> uploadMainImageApi(BuildContext context, File imageFile) async {
 
 Future<void> uploadInfoImageApi(BuildContext context, File imageFile) async {
   _showLoadingDialog(context);
-  String url = 'http://194.147.222.179:3005/api/product/image';
+  String url = '$baseUrl/api/product/image';
 
   var request = http.MultipartRequest('POST', Uri.parse(url));
   request.files.add(await http.MultipartFile.fromPath('image', imageFile.path));
@@ -43,7 +44,7 @@ Future<void> uploadInfoImageApi(BuildContext context, File imageFile) async {
 Future<void> uploadExtraImageApi(BuildContext context, File imageFile) async {
   _showLoadingDialog(context);
 
-  String url = 'http://194.147.222.179:3005/api/product/image/extra';
+  String url = '$baseUrl/api/product/image/extra';
 
   var request = http.MultipartRequest('POST', Uri.parse(url));
   request.files.add(await http.MultipartFile.fromPath('image', imageFile.path));

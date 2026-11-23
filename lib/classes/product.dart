@@ -1,5 +1,6 @@
 
 class Product {
+  String? status;
   String? childCluster;
   String? productName;
   String? brand;
@@ -37,6 +38,7 @@ class Product {
   String? cluster;
 
   Product({
+    this.status,
     this.childCluster,
     this.productName,
     this.brand,
@@ -76,6 +78,7 @@ class Product {
 
   factory Product.fromJson(Map<String, dynamic> json) {
     return Product(
+      status: json['status'],
       childCluster: json['child_cluster'],
       productName: json['product_name'],
       brand: json['brand'],

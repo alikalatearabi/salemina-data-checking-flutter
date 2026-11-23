@@ -8,6 +8,7 @@ import 'package:salemina_data/services/product_service.dart';
 import 'package:salemina_data/widgets/sample_image.dart';
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:salemina_data/constants.dart';
 
 class NewProductPage extends StatefulWidget {
   final String barcode;
@@ -170,7 +171,7 @@ class NewProductPageState extends State<NewProductPage> {
       'cholesterol': '',
     };
 
-    final url = Uri.parse('http://194.147.222.179:3005/api/product');
+    final url = Uri.parse('$baseUrl/api/product');
 
     try {
       final response = await http.post(
@@ -237,7 +238,7 @@ class NewProductPageState extends State<NewProductPage> {
     };
 
     final url =
-        Uri.parse('http://194.147.222.179:3005/api/product/${widget.barcode}');
+        Uri.parse('$baseUrl/api/product/${widget.barcode}');
     final response = await http.put(
       url,
       headers: {'Content-Type': 'application/json'},

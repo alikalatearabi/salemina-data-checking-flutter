@@ -9,6 +9,7 @@ import 'package:salemina_data/screens/home/home.dart';
 import 'package:salemina_data/services/product_service.dart';
 import 'package:salemina_data/widgets/sample_image.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:salemina_data/constants.dart';
 
 class ExistProductPage extends StatefulWidget {
   final String barcode;
@@ -29,6 +30,119 @@ class ExistProductPageState extends State<ExistProductPage> {
     _initializeControllers();
     _storeInitialValues();
   }
+
+  String get _mainImageName => _mainImage != null
+    ? _mainImage!.path.split('/').last
+    : (widget.product.pictureNew ?? '');
+String get _infoImageName => _infoImage != null
+    ? _infoImage!.path.split('/').last
+    : (widget.product.pictureMainInfo ?? '');
+String get _extraImageName => _extraImage != null
+    ? _extraImage!.path.split('/').last
+    : (widget.product.pictureExtraInfo ?? '');
+
+bool get _hasMainImage => _mainImageName.isNotEmpty;
+bool get _hasInfoImage => _infoImageName.isNotEmpty;
+bool get _hasExtraImage => _extraImageName.isNotEmpty;
+
+Widget _buildStatusBanner() {
+  final String text;
+  final Color color;
+  switch (widget.product.status) {
+    case 'APPROVED':
+      text = 'تأیید شده';
+      color = Colors.green;
+      break;
+    case 'SUSPENDED':
+      text = 'معلق (در انتظار تأیید ویرایش)';
+      color = Colors.orange;
+      break;
+    default:
+      text = 'تأیید نشده';
+      color = Colors.red;
+  }
+  return Container(
+    width: double.infinity,
+    margin: const EdgeInsets.only(bottom: 16),
+    padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+    decoration: BoxDecoration(
+      color: color.withAlpha(30),
+      border: Border.all(color: color),
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Row(
+      children: [
+        Icon(Icons.info_outline, color: color),
+        const SizedBox(width: 8),
+        Text(
+          'وضعیت کالا: $text',
+          style: TextStyle(color: color, fontWeight: FontWeight.bold),
+        ),
+      ],
+    ),
+  );
+}
+
+Widget _buildImagePreview(
+    String title, File? picked, String? existingName, String bucket) {
+  Widget child;
+  if (picked != null) {
+    child = Image.file(picked, fit: BoxFit.cover);
+  } else if (existingName != null && existingName.isNotEmpty) {
+    child = Image.network(
+      '$baseUrl/api/product/image/$bucket/${Uri.encodeComponent(existingName)}',
+      fit: BoxFit.cover,
+      loadingBuilder: (context, w, progress) => progress == null
+          ? w
+          : const Center(child: CircularProgressIndicator()),
+      errorBuilder: (context, error, stack) =>
+          const Center(child: Icon(Icons.broken_image, color: Colors.grey)),
+    );
+  } else {
+    child = const Center(
+        child: Icon(Icons.image_not_supported_outlined, color: Colors.grey));
+  }
+  return Expanded(
+    child: Column(
+      children: [
+        Text(title, style: const TextStyle(fontSize: 11)),
+        const SizedBox(height: 4),
+        AspectRatio(
+          aspectRatio: 1,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: Container(color: Colors.grey.shade200, child: child),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+Widget _buildMainPreviews() {
+  return Row(
+    children: [
+      _buildImagePreview(
+          'عکس محصول', _mainImage, widget.product.pictureNew, 'mainpic'),
+      const SizedBox(width: 10),
+      _buildImagePreview('عکس برچسب رنگی', _infoImage,
+          widget.product.pictureMainInfo, 'images'),
+    ],
+  );
+}
+
+Widget _buildExtraPreview() {
+  return Row(
+    children: [
+      _buildImagePreview('عکس اطلاعات تکمیلی', _extraImage,
+          widget.product.pictureExtraInfo, 'extrapic'),
+      const Spacer(),
+      const Spacer(),
+    ],
+  );
+}
+
+
 
   final TextEditingController calorieController = TextEditingController();
   final TextEditingController perController = TextEditingController();
@@ -98,6 +212,7 @@ class ExistProductPageState extends State<ExistProductPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _buildBackIcon(),
+                _buildStatusBanner(),
                 _buildBarcodeField(),
                 const SizedBox(height: 20),
                 _buildOldImage(),
@@ -139,6 +254,8 @@ class ExistProductPageState extends State<ExistProductPage> {
                       ),
                       _buildHeaderWithLine('فیلدهای اجباری اصلی'),
                       _buildImageButtons(),
+                      const SizedBox(height: 10),
+                      _buildMainPreviews(),   
                       const SizedBox(height: 10),
                       _buildMainProductInfo(),
                       const SizedBox(height: 20),
@@ -211,6 +328,8 @@ class ExistProductPageState extends State<ExistProductPage> {
                       ),
                       _buildHeaderWithLine('فیلدهای تکمیلی'),
                       _buildExtraImageButton(),
+                      const SizedBox(height: 10),
+                      _buildExtraPreview(),  
                       const SizedBox(height: 10),
                       _buildExtraProductInfo(),
                       const SizedBox(height: 20),
@@ -364,8 +483,8 @@ class ExistProductPageState extends State<ExistProductPage> {
   }
 
   Future<void> _submitMainData() async {
-    if (_mainImage == null ||
-        _infoImage == null ||
+    if (!_hasMainImage ||
+        !_hasInfoImage ||
         calorieController.text.isEmpty ||
         perController.text.isEmpty ||
         sugarController.text.isEmpty ||
@@ -388,9 +507,9 @@ class ExistProductPageState extends State<ExistProductPage> {
       'product_name': nameController.text,
       'brand': brandController.text,
       'picture_old': '',
-      'picture_new': _mainImage!.path.split('/').last,
-      'picture_main_info': _infoImage!.path.split('/').last,
-      'picture_extra_info': '',
+      'picture_new': _mainImageName,
+      'picture_main_info': _infoImageName,
+      'picture_extra_info': _extraImageName,
       'product_description': '',
       'barcode': widget.barcode,
       'state_of_matter': '0',
@@ -417,7 +536,7 @@ class ExistProductPageState extends State<ExistProductPage> {
     };
 
     final url =
-        Uri.parse('http://194.147.222.179:3005/api/product/${widget.barcode}');
+        Uri.parse('$baseUrl/api/product/${widget.barcode}');
 
     try {
       final response = await http.put(
@@ -441,7 +560,7 @@ class ExistProductPageState extends State<ExistProductPage> {
   }
 
   Future<void> _submitExtraData() async {
-    if (_extraImage == null) {
+    if (!_hasExtraImage) {
       _showErrorDialog("لطفا عکس اطلاعات تکمیلی را وارد کنید");
       return;
     }
@@ -458,9 +577,9 @@ class ExistProductPageState extends State<ExistProductPage> {
       'product_name': nameController.text,
       'brand': brandController.text,
       'picture_old': '',
-      'picture_new': _mainImage!.path.split('/').last,
-      'picture_main_info': _infoImage!.path.split('/').last,
-      'picture_extra_info': _extraImage!.path.split('/').last,
+      'picture_new': _mainImageName,
+      'picture_main_info': _infoImageName,
+      'picture_extra_info': _extraImageName,
       'product_description': '',
       'barcode': widget.barcode,
       'state_of_matter': '0',
@@ -487,7 +606,7 @@ class ExistProductPageState extends State<ExistProductPage> {
     };
 
     final url =
-        Uri.parse('http://194.147.222.179:3005/api/product/${widget.barcode}');
+        Uri.parse('$baseUrl/api/product/${widget.barcode}');
     final response = await http.put(
       url,
       headers: {'Content-Type': 'application/json'},

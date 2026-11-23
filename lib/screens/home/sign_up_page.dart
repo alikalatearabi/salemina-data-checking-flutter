@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:salemina_data/screens/home/home.dart';
+import 'package:salemina_data/constants.dart';
 
 class SignUpPage extends StatefulWidget {
   const SignUpPage({super.key});
@@ -153,7 +154,7 @@ class SignUpPageState extends State<SignUpPage> {
   }
 
   Future<String> register(String username, String password) async {
-    final url = Uri.parse('http://194.147.222.179:3005/api/auth/register');
+    final url = Uri.parse('$baseUrl/api/auth/register');
     final headers = {'Content-Type': 'application/json'};
     final body = jsonEncode({
       'username': username,

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:salemina_data/constants.dart';
 
 void showSignUpPopup(BuildContext context, TextEditingController nameController, TextEditingController passwordController) {
   showDialog(
@@ -55,7 +56,7 @@ void showSignUpPopup(BuildContext context, TextEditingController nameController,
 }
 
 Future<String> register(String username, String password) async {
-  final url = Uri.parse('http://194.147.222.179:3005/api/auth/register');
+  final url = Uri.parse('$baseUrl/api/auth/register');
   final headers = {'Content-Type': 'application/json'};
   final body = jsonEncode({
     'username': username,
