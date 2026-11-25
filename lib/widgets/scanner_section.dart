@@ -236,15 +236,17 @@ class ScannerSectionState extends State<ScannerSection> {
   Widget _buildSearchButton() {
     return InkWell(
       onTap: () async {
-        if (barcodeValidator(widget.barcodeController.text)) {
-          final product = await fetchProductData(widget.barcodeController.text);
-          if (product == 'new') {
-            navigateToProductPage(widget.barcodeController.text, product);
-          }
-          widget.barcodeController.clear();
-        }
-      },
-      child: Container(
+     if (barcodeValidator(widget.barcodeController.text)) {
+       final product = await fetchProductData(widget.barcodeController.text);
+       if (product == 'new') {
+         navigateToProductPage(widget.barcodeController.text, product);
+       }
+       widget.barcodeController.clear();
+     } else {
+       showInvalidBarcodeMessage();
+     }
+   },
+   child: Container(
         width: MediaQuery.of(context).size.width * 0.14,
         height: 50,
         decoration: BoxDecoration(

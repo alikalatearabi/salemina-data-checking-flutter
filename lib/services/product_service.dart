@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -5,59 +6,71 @@ import 'package:http/http.dart' as http;
 import 'package:salemina_data/shared/popup.dart';
 import 'package:salemina_data/constants.dart';
 
-Future<void> uploadMainImageApi(BuildContext context, File imageFile) async {
+Future<String?> _uploadImage(
+  BuildContext context,
+  File imageFile,
+  String endpoint,
+  String successMessage,
+) async {
   _showLoadingDialog(context);
-  String url = '$baseUrl/api/product/image/main';
+  final url = '$baseUrl$endpoint';
 
-  var request = http.MultipartRequest('POST', Uri.parse(url));
-  request.files.add(await http.MultipartFile.fromPath('image', imageFile.path));
+  try {
+    final request = http.MultipartRequest('POST', Uri.parse(url));
+    request.files.add(await http.MultipartFile.fromPath('image', imageFile.path));
 
-  var response = await request.send();
+    final streamedResponse = await request.send();
+    final responseBody = await streamedResponse.stream.bytesToString();
 
-  Navigator.of(context).pop();
+    if (context.mounted) Navigator.of(context).pop();
 
-  if (response.statusCode == 200) {
-    popUp(context, ".عکس با موفقیت آپلود گردید");
-  } else {
-    _showPopup(context, "خطا در آپلود عکس");
+    if (streamedResponse.statusCode == 200) {
+      final decoded = jsonDecode(responseBody) as Map<String, dynamic>;
+      final filename = decoded['filename'] as String?;
+      if (context.mounted) {
+        popUp(context, successMessage);
+      }
+      return filename;
+    } else {
+      if (context.mounted) {
+        _showPopup(context, "خطا در آپلود عکس");
+      }
+      return null;
+    }
+  } catch (e) {
+    if (context.mounted) {
+      Navigator.of(context).pop();
+      _showPopup(context, "خطا در ارتباط با سرور هنگام آپلود عکس");
+    }
+    return null;
   }
 }
 
-Future<void> uploadInfoImageApi(BuildContext context, File imageFile) async {
-  _showLoadingDialog(context);
-  String url = '$baseUrl/api/product/image';
-
-  var request = http.MultipartRequest('POST', Uri.parse(url));
-  request.files.add(await http.MultipartFile.fromPath('image', imageFile.path));
-
-  var response = await request.send();
-
-  Navigator.of(context).pop();
-
-  if (response.statusCode == 200) {
-    popUp(context, ".عکس با موفقیت آپلود گردید");
-  } else {
-    _showPopup(context, "خطا در آپلود عکس");
-  }
+Future<String?> uploadMainImageApi(BuildContext context, File imageFile) {
+  return _uploadImage(
+    context,
+    imageFile,
+    '/api/product/image/main',
+    ".عکس با موفقیت آپلود گردید",
+  );
 }
 
-Future<void> uploadExtraImageApi(BuildContext context, File imageFile) async {
-  _showLoadingDialog(context);
+Future<String?> uploadInfoImageApi(BuildContext context, File imageFile) {
+  return _uploadImage(
+    context,
+    imageFile,
+    '/api/product/image',
+    ".عکس با موفقیت آپلود گردید",
+  );
+}
 
-  String url = '$baseUrl/api/product/image/extra';
-
-  var request = http.MultipartRequest('POST', Uri.parse(url));
-  request.files.add(await http.MultipartFile.fromPath('image', imageFile.path));
-
-  var response = await request.send();
-
-  if (response.statusCode == 200) {
-    Navigator.of(context).pop();
-    popUp(context, 'عکس با موفقیت اضافه شد');
-  } else {
-    print('Image upload failed with status: ${response.statusCode}');
-    return;
-  }
+Future<String?> uploadExtraImageApi(BuildContext context, File imageFile) {
+  return _uploadImage(
+    context,
+    imageFile,
+    '/api/product/image/extra',
+    'عکس با موفقیت اضافه شد',
+  );
 }
 
 void _showLoadingDialog(BuildContext context) {

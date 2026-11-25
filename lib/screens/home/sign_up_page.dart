@@ -128,13 +128,15 @@ class SignUpPageState extends State<SignUpPage> {
                 const SizedBox(height: 20.0),
                 Center(
                   child: GestureDetector(
-                    onTap: () {},
+                    onTap: () {
+                      Navigator.of(context).pop();
+                    },
                     child: const Text.rich(
                       TextSpan(
-                        text: 'حساب کاربری ندارید؟ ',
+                        text: 'حساب کاربری دارید؟ ',
                         children: <TextSpan>[
                           TextSpan(
-                            text: 'ثبت نام کنید',
+                            text: 'وارد شوید',
                             style: TextStyle(
                               color: Colors.blue,
                               decoration: TextDecoration.underline,
@@ -145,7 +147,7 @@ class SignUpPageState extends State<SignUpPage> {
                     ),
                   ),
                 ),
-              ],
+             ],
             ),
           ),
         ),
@@ -168,8 +170,8 @@ class SignUpPageState extends State<SignUpPage> {
         return 'Registration successful!';
       } else if (response.statusCode == 400) {
         final responseBody = jsonDecode(response.body);
-        return 'Registration failed: ${responseBody['error'] ?? 'Unknown error'}';
-      } else {
+        return 'Registration failed: ${responseBody['message'] ?? responseBody['error'] ?? 'Unknown error'}';
+        } else {
         return 'Unexpected error: ${response.statusCode}, ${response.body}';
       }
     } catch (e) {

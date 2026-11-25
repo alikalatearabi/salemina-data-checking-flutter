@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -6,7 +7,6 @@ import 'package:http/http.dart' as http;
 import 'package:salemina_data/screens/home/home.dart';
 import 'package:salemina_data/services/product_service.dart';
 import 'package:salemina_data/widgets/sample_image.dart';
-import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:salemina_data/constants.dart';
 
@@ -51,9 +51,9 @@ class NewProductPageState extends State<NewProductPage> {
   final TextEditingController cholesterolController = TextEditingController();
 
   final ImagePicker _picker = ImagePicker();
-  File? _mainImage;
-  File? _infoImage;
-  File? _extraImage;
+  String? _uploadedMainImageName;
+  String? _uploadedInfoImageName;
+  String? _uploadedExtraImageName;
   String _username = '';
 
   bool _isMainImageUploaded = false;
@@ -70,8 +70,7 @@ class NewProductPageState extends State<NewProductPage> {
     });
   }
 
-  Future<void> _showImageOptions(
-      Function(File) onImagePicked, String imageType) async {
+  Future<void> _showImageOptions(Future<void> Function(File) onImagePicked) async {
     showModalBottomSheet(
       context: context,
       builder: (context) => Column(
@@ -85,8 +84,7 @@ class NewProductPageState extends State<NewProductPage> {
               final pickedFile =
                   await _picker.pickImage(source: ImageSource.gallery);
               if (pickedFile != null) {
-                onImagePicked(File(pickedFile.path));
-                _updateImageUploadStatus(imageType, true);
+                await onImagePicked(File(pickedFile.path));
               }
             },
           ),
@@ -98,8 +96,7 @@ class NewProductPageState extends State<NewProductPage> {
               final pickedFile =
                   await _picker.pickImage(source: ImageSource.camera);
               if (pickedFile != null) {
-                onImagePicked(File(pickedFile.path));
-                _updateImageUploadStatus(imageType, true);
+                await onImagePicked(File(pickedFile.path));
               }
             },
           ),
@@ -120,16 +117,26 @@ class NewProductPageState extends State<NewProductPage> {
     });
   }
 
+  String _extractErrorMessage(String body, String fallback) {
+    try {
+      final decoded = jsonDecode(body);
+      if (decoded is Map && decoded['message'] != null) {
+        return decoded['message'].toString();
+      }
+    } catch (_) {}
+    return fallback;
+  }
+
   Future<void> _submitMainData() async {
-    if (_mainImage == null ||
-        _infoImage == null ||
+    if (_uploadedMainImageName == null ||
+        _uploadedInfoImageName == null ||
         calorieController.text.isEmpty ||
         perController.text.isEmpty ||
         sugarController.text.isEmpty ||
         fatController.text.isEmpty ||
         saltController.text.isEmpty ||
         transFatController.text.isEmpty) {
-      _showErrorDialog("لطفا تمام فیلدهای اجباری را وارد کنید");
+      _showErrorDialog("لطفا تمام فیلدهای اجباری و عکس‌های اصلی را وارد کنید");
       return;
     }
 
@@ -143,8 +150,8 @@ class NewProductPageState extends State<NewProductPage> {
       'product_name': nameController.text,
       'brand': brandController.text,
       'picture_old': '',
-      'picture_new': _mainImage!.path.split('/').last,
-      'picture_main_info': _infoImage!.path.split('/').last,
+      'picture_new': _uploadedMainImageName!,
+      'picture_main_info': _uploadedInfoImageName!,
       'picture_extra_info': '',
       'product_description': '',
       'barcode': widget.barcode,
@@ -180,27 +187,36 @@ class NewProductPageState extends State<NewProductPage> {
         body: jsonEncode(productData),
       );
 
+      if (!mounted) return;
+
       if (response.statusCode == 200 || response.statusCode == 201) {
         _showSuccessDialog("داده های اصلی با موفقیت ثبت شد");
         setState(() {
           _isMainDataReadOnly = true;
         });
       } else {
-        _showErrorDialog("خطا در ثبت داده های اصلی");
+        _showErrorDialog(
+            _extractErrorMessage(response.body, "خطا در ثبت داده های اصلی"));
       }
     } catch (e) {
+      if (!mounted) return;
       _showErrorDialog("خطا در ارتباط با سرور: $e");
     }
   }
 
   Future<void> _submitExtraData() async {
-    if (_extraImage == null) {
+    if (!_isMainDataReadOnly) {
+      _showErrorDialog("لطفاً ابتدا داده‌های اصلی را ثبت کنید");
+      return;
+    }
+
+    if (_uploadedExtraImageName == null) {
       _showErrorDialog("لطفا عکس اطلاعات تکمیلی را وارد کنید");
       return;
     }
 
     final extraData = {
-      'Main_data_status': '',
+      'Main_data_status': '3',
       'Extra_data_status': '7',
       'importer': _username,
       'monitor': '',
@@ -209,9 +225,9 @@ class NewProductPageState extends State<NewProductPage> {
       'product_name': nameController.text,
       'brand': brandController.text,
       'picture_old': '',
-      'picture_new': _mainImage!.path.split('/').last,
-      'picture_main_info': _infoImage!.path.split('/').last,
-      'picture_extra_info': _extraImage!.path.split('/').last,
+      'picture_new': _uploadedMainImageName ?? '',
+      'picture_main_info': _uploadedInfoImageName ?? '',
+      'picture_extra_info': _uploadedExtraImageName!,
       'product_description': '',
       'barcode': widget.barcode,
       'state_of_matter': '0',
@@ -237,21 +253,28 @@ class NewProductPageState extends State<NewProductPage> {
       'cholesterol': cholesterolController.text,
     };
 
-    final url =
-        Uri.parse('$baseUrl/api/product/${widget.barcode}');
-    final response = await http.put(
-      url,
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode(extraData),
-    );
+    final url = Uri.parse('$baseUrl/api/product/${widget.barcode}');
+    try {
+      final response = await http.put(
+        url,
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode(extraData),
+      );
 
-    if (response.statusCode == 200 || response.statusCode == 201) {
-      _showSuccessDialog("اطلاعات تکمیلی با موفقیت ثبت شد");
-      setState(() {
-        _isExtraDataReadOnly = true;
-      });
-    } else {
-      _showErrorDialog("خطا در ثبت اطلاعات تکمیلی");
+      if (!mounted) return;
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        _showSuccessDialog("اطلاعات تکمیلی با موفقیت ثبت شد");
+        setState(() {
+          _isExtraDataReadOnly = true;
+        });
+      } else {
+        _showErrorDialog(
+            _extractErrorMessage(response.body, "خطا در ثبت اطلاعات تکمیلی"));
+      }
+    } catch (e) {
+      if (!mounted) return;
+      _showErrorDialog("خطا در ارتباط با سرور: $e");
     }
   }
 
@@ -497,12 +520,16 @@ class NewProductPageState extends State<NewProductPage> {
       children: [
         Expanded(
           child: ElevatedButton(
-            onPressed: () => _showImageOptions((file) {
-              setState(() {
-                _mainImage = file;
-              });
-              uploadMainImageApi(context, file);
-            }, 'main'),
+            onPressed: () => _showImageOptions((file) async {
+              final uploadedName = await uploadMainImageApi(context, file);
+              if (!mounted) return;
+              if (uploadedName != null) {
+                setState(() {
+                  _uploadedMainImageName = uploadedName;
+                });
+                _updateImageUploadStatus('main', true);
+              }
+            }),
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.black,
               shape: RoundedRectangleBorder(
@@ -526,12 +553,16 @@ class NewProductPageState extends State<NewProductPage> {
         const SizedBox(width: 10),
         Expanded(
           child: ElevatedButton(
-            onPressed: () => _showImageOptions((file) {
-              setState(() {
-                _infoImage = file;
-              });
-              uploadInfoImageApi(context, file);
-            }, 'info'),
+            onPressed: () => _showImageOptions((file) async {
+              final uploadedName = await uploadInfoImageApi(context, file);
+              if (!mounted) return;
+              if (uploadedName != null) {
+                setState(() {
+                  _uploadedInfoImageName = uploadedName;
+                });
+                _updateImageUploadStatus('info', true);
+              }
+            }),
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.black,
               shape: RoundedRectangleBorder(
@@ -580,12 +611,16 @@ class NewProductPageState extends State<NewProductPage> {
       children: [
         Expanded(
           child: ElevatedButton(
-            onPressed: () => _showImageOptions((file) {
-              setState(() {
-                _extraImage = file;
-              });
-              uploadExtraImageApi(context, file);
-            }, 'extra'),
+            onPressed: () => _showImageOptions((file) async {
+              final uploadedName = await uploadExtraImageApi(context, file);
+              if (!mounted) return;
+              if (uploadedName != null) {
+                setState(() {
+                  _uploadedExtraImageName = uploadedName;
+                });
+                _updateImageUploadStatus('extra', true);
+              }
+            }),
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.black,
               shape: RoundedRectangleBorder(
@@ -617,8 +652,8 @@ class NewProductPageState extends State<NewProductPage> {
             'کالری کل', calorieExtController, 'extra per', extraPerController),
         _buildExtraInputRow('چربی اشباع', saturatedFatController, 'چربی کل',
             totalFatController),
-        _buildExtraInputRow('چربی ترانس', transFatExtController, 'چربی غیر اشباع',
-            unsaturatedFatController),
+        _buildExtraInputRow('چربی ترانس', transFatExtController,
+            'چربی غیر اشباع', unsaturatedFatController),
         _buildExtraInputRow(
             'کربوهیدرات', carbohydrateController, 'پروتئین', proteinController),
         _buildExtraInputRow(
@@ -654,7 +689,7 @@ class NewProductPageState extends State<NewProductPage> {
     );
   }
 
-    Widget _buildExtraInputRow(
+  Widget _buildExtraInputRow(
     String label1,
     TextEditingController controller1,
     String label2,
@@ -782,9 +817,10 @@ class NewProductPageState extends State<NewProductPage> {
 
   void _finishOperation() {
     if (_isMainDataReadOnly) {
-      Navigator.push(
+      Navigator.pushAndRemoveUntil(
         context,
         MaterialPageRoute(builder: (ctx) => const MyHomePage()),
+        (route) => false,
       );
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(

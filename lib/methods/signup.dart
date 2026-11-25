@@ -70,8 +70,8 @@ Future<String> register(String username, String password) async {
       return 'Registration successful!';
     } else if (response.statusCode == 400) {
       final responseBody = jsonDecode(response.body);
-      return 'Registration failed: ${responseBody['error'] ?? 'Unknown error'}';
-    } else {
+      return 'Registration failed: ${responseBody['message'] ?? responseBody['error'] ?? 'Unknown error'}';
+      } else {
       return 'Unexpected error: ${response.statusCode}, ${response.body}';
     }
   } catch (e) {

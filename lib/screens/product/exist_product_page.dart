@@ -31,118 +31,121 @@ class ExistProductPageState extends State<ExistProductPage> {
     _storeInitialValues();
   }
 
-  String get _mainImageName => _mainImage != null
-    ? _mainImage!.path.split('/').last
-    : (widget.product.pictureNew ?? '');
-String get _infoImageName => _infoImage != null
-    ? _infoImage!.path.split('/').last
-    : (widget.product.pictureMainInfo ?? '');
-String get _extraImageName => _extraImage != null
-    ? _extraImage!.path.split('/').last
-    : (widget.product.pictureExtraInfo ?? '');
+  String? _uploadedMainImageName;
+  String? _uploadedInfoImageName;
+  String? _uploadedExtraImageName;
 
-bool get _hasMainImage => _mainImageName.isNotEmpty;
-bool get _hasInfoImage => _infoImageName.isNotEmpty;
-bool get _hasExtraImage => _extraImageName.isNotEmpty;
+  String get _mainImageName =>
+      _uploadedMainImageName ?? (widget.product.pictureNew ?? '');
+  String get _infoImageName =>
+      _uploadedInfoImageName ?? (widget.product.pictureMainInfo ?? '');
+  String get _extraImageName =>
+      _uploadedExtraImageName ?? (widget.product.pictureExtraInfo ?? '');
 
-Widget _buildStatusBanner() {
-  final String text;
-  final Color color;
-  switch (widget.product.status) {
-    case 'APPROVED':
-      text = 'تأیید شده';
-      color = Colors.green;
-      break;
-    case 'SUSPENDED':
-      text = 'معلق (در انتظار تأیید ویرایش)';
-      color = Colors.orange;
-      break;
-    default:
-      text = 'تأیید نشده';
-      color = Colors.red;
-  }
-  return Container(
-    width: double.infinity,
-    margin: const EdgeInsets.only(bottom: 16),
-    padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
-    decoration: BoxDecoration(
-      color: color.withAlpha(30),
-      border: Border.all(color: color),
-      borderRadius: BorderRadius.circular(12),
-    ),
-    child: Row(
-      children: [
-        Icon(Icons.info_outline, color: color),
-        const SizedBox(width: 8),
-        Text(
-          'وضعیت کالا: $text',
-          style: TextStyle(color: color, fontWeight: FontWeight.bold),
-        ),
-      ],
-    ),
-  );
-}
+  bool get _hasMainImage => _mainImageName.isNotEmpty;
+  bool get _hasInfoImage => _infoImageName.isNotEmpty;
+  bool get _hasExtraImage => _extraImageName.isNotEmpty;
 
-Widget _buildImagePreview(
-    String title, File? picked, String? existingName, String bucket) {
-  Widget child;
-  if (picked != null) {
-    child = Image.file(picked, fit: BoxFit.cover);
-  } else if (existingName != null && existingName.isNotEmpty) {
-    child = Image.network(
-      '$baseUrl/api/product/image/$bucket/${Uri.encodeComponent(existingName)}',
-      fit: BoxFit.cover,
-      loadingBuilder: (context, w, progress) => progress == null
-          ? w
-          : const Center(child: CircularProgressIndicator()),
-      errorBuilder: (context, error, stack) =>
-          const Center(child: Icon(Icons.broken_image, color: Colors.grey)),
-    );
-  } else {
-    child = const Center(
-        child: Icon(Icons.image_not_supported_outlined, color: Colors.grey));
-  }
-  return Expanded(
-    child: Column(
-      children: [
-        Text(title, style: const TextStyle(fontSize: 11)),
-        const SizedBox(height: 4),
-        AspectRatio(
-          aspectRatio: 1,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: Container(color: Colors.grey.shade200, child: child),
+  Widget _buildStatusBanner() {
+    final String text;
+    final Color color;
+    switch (widget.product.status) {
+      case 'APPROVED':
+        text = 'تأیید شده';
+        color = Colors.green;
+        break;
+      case 'SUSPENDED':
+        text = 'معلق (در انتظار تأیید ویرایش)';
+        color = Colors.orange;
+        break;
+      default:
+        text = 'تأیید نشده';
+        color = Colors.red;
+    }
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+      decoration: BoxDecoration(
+        color: color.withAlpha(30),
+        border: Border.all(color: color),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.info_outline, color: color),
+          const SizedBox(width: 8),
+          Text(
+            'وضعیت کالا: $text',
+            style: TextStyle(color: color, fontWeight: FontWeight.bold),
           ),
-        ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildImagePreview(
+      String title, File? picked, String? existingName, String bucket) {
+    Widget child;
+    if (picked != null) {
+      child = Image.file(picked, fit: BoxFit.cover);
+    } else if (existingName != null && existingName.isNotEmpty) {
+      final imageUrl = (existingName.startsWith('http://') ||
+              existingName.startsWith('https://'))
+          ? existingName
+          : '$baseUrl/api/product/image/$bucket/${Uri.encodeComponent(existingName)}';
+      child = Image.network(
+        imageUrl,
+        fit: BoxFit.cover,
+        loadingBuilder: (context, w, progress) => progress == null
+            ? w
+            : const Center(child: CircularProgressIndicator()),
+        errorBuilder: (context, error, stack) =>
+            const Center(child: Icon(Icons.broken_image, color: Colors.grey)),
+      );
+    } else {
+      child = const Center(
+          child: Icon(Icons.image_not_supported_outlined, color: Colors.grey));
+    }
+    return Expanded(
+      child: Column(
+        children: [
+          Text(title, style: const TextStyle(fontSize: 11)),
+          const SizedBox(height: 4),
+          AspectRatio(
+            aspectRatio: 1,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Container(color: Colors.grey.shade200, child: child),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMainPreviews() {
+    return Row(
+      children: [
+        _buildImagePreview(
+            'عکس محصول', _mainImage, widget.product.pictureNew, 'mainpic'),
+        const SizedBox(width: 10),
+        _buildImagePreview('عکس برچسب رنگی', _infoImage,
+            widget.product.pictureMainInfo, 'images'),
       ],
-    ),
-  );
-}
+    );
+  }
 
-Widget _buildMainPreviews() {
-  return Row(
-    children: [
-      _buildImagePreview(
-          'عکس محصول', _mainImage, widget.product.pictureNew, 'mainpic'),
-      const SizedBox(width: 10),
-      _buildImagePreview('عکس برچسب رنگی', _infoImage,
-          widget.product.pictureMainInfo, 'images'),
-    ],
-  );
-}
-
-Widget _buildExtraPreview() {
-  return Row(
-    children: [
-      _buildImagePreview('عکس اطلاعات تکمیلی', _extraImage,
-          widget.product.pictureExtraInfo, 'extrapic'),
-      const Spacer(),
-      const Spacer(),
-    ],
-  );
-}
-
-
+  Widget _buildExtraPreview() {
+    return Row(
+      children: [
+        _buildImagePreview('عکس اطلاعات تکمیلی', _extraImage,
+            widget.product.pictureExtraInfo, 'extrapic'),
+        const Spacer(),
+        const Spacer(),
+      ],
+    );
+  }
 
   final TextEditingController calorieController = TextEditingController();
   final TextEditingController perController = TextEditingController();
@@ -255,7 +258,7 @@ Widget _buildExtraPreview() {
                       _buildHeaderWithLine('فیلدهای اجباری اصلی'),
                       _buildImageButtons(),
                       const SizedBox(height: 10),
-                      _buildMainPreviews(),   
+                      _buildMainPreviews(),
                       const SizedBox(height: 10),
                       _buildMainProductInfo(),
                       const SizedBox(height: 20),
@@ -329,7 +332,7 @@ Widget _buildExtraPreview() {
                       _buildHeaderWithLine('فیلدهای تکمیلی'),
                       _buildExtraImageButton(),
                       const SizedBox(height: 10),
-                      _buildExtraPreview(),  
+                      _buildExtraPreview(),
                       const SizedBox(height: 10),
                       _buildExtraProductInfo(),
                       const SizedBox(height: 20),
@@ -396,8 +399,7 @@ Widget _buildExtraPreview() {
         transFatController.text != initialTransFat;
   }
 
-  Future<void> _showImageOptions(
-      Function(File) onImagePicked, String imageType) async {
+  Future<void> _showImageOptions(Future<void> Function(File) onImagePicked) async {
     showModalBottomSheet(
       context: context,
       builder: (context) => Column(
@@ -411,8 +413,7 @@ Widget _buildExtraPreview() {
               final pickedFile =
                   await _picker.pickImage(source: ImageSource.gallery);
               if (pickedFile != null) {
-                onImagePicked(File(pickedFile.path));
-                _updateImageUploadStatus(imageType, true);
+                await onImagePicked(File(pickedFile.path));
               }
             },
           ),
@@ -424,8 +425,7 @@ Widget _buildExtraPreview() {
               final pickedFile =
                   await _picker.pickImage(source: ImageSource.camera);
               if (pickedFile != null) {
-                onImagePicked(File(pickedFile.path));
-                _updateImageUploadStatus(imageType, true);
+                await onImagePicked(File(pickedFile.path));
               }
             },
           ),
@@ -482,6 +482,16 @@ Widget _buildExtraPreview() {
         false;
   }
 
+  String _extractErrorMessage(String body, String fallback) {
+    try {
+      final decoded = jsonDecode(body);
+      if (decoded is Map && decoded['message'] != null) {
+        return decoded['message'].toString();
+      }
+    } catch (_) {}
+    return fallback;
+  }
+
   Future<void> _submitMainData() async {
     if (!_hasMainImage ||
         !_hasInfoImage ||
@@ -499,44 +509,46 @@ Widget _buildExtraPreview() {
 
     final productData = {
       'Main_data_status': mainDataStatus,
-      'Extra_data_status': '',
+      'Extra_data_status': widget.product.extraDataStatus ?? '',
       'importer': _username,
-      'monitor': '',
-      'cluster': '',
-      'child_cluster': '',
+      'monitor': widget.product.monitor ?? '',
+      'cluster': widget.product.cluster ?? '',
+      'child_cluster': widget.product.childCluster ?? '',
       'product_name': nameController.text,
       'brand': brandController.text,
-      'picture_old': '',
+      'picture_old': widget.product.pictureOld ?? '',
       'picture_new': _mainImageName,
       'picture_main_info': _infoImageName,
       'picture_extra_info': _extraImageName,
-      'product_description': '',
+      'product_description': widget.product.productDescription ?? '',
       'barcode': widget.barcode,
-      'state_of_matter': '0',
+      'state_of_matter': (widget.product.stateOfMatter != null &&
+              widget.product.stateOfMatter!.isNotEmpty)
+          ? widget.product.stateOfMatter!
+          : '0',
       'per': perController.text,
       'calorie': calorieController.text,
       'sugar': sugarController.text,
       'fat': fatController.text,
       'salt': saltController.text,
       'trans_fatty_acids': transFatController.text,
-      'per_ext': '',
-      'calorie_ext': '',
-      'cal_fat': '',
-      'total_fat': '',
-      'saturated_fat': '',
-      'unsaturated_fat': '',
-      'trans_fat': '',
-      'protein': '',
-      'sugar_ext': '',
-      'carbohydrate': '',
-      'fiber': '',
-      'salt_ext': '',
-      'sodium': '',
-      'cholesterol': '',
+      'per_ext': extraPerController.text,
+      'calorie_ext': calorieExtController.text,
+      'cal_fat': widget.product.calFat ?? '',
+      'total_fat': totalFatController.text,
+      'saturated_fat': saturatedFatController.text,
+      'unsaturated_fat': unsaturatedFatController.text,
+      'trans_fat': transFatExtController.text,
+      'protein': proteinController.text,
+      'sugar_ext': sugarExtController.text,
+      'carbohydrate': carbohydrateController.text,
+      'fiber': fiberController.text,
+      'salt_ext': saltExtController.text,
+      'sodium': sodiumController.text,
+      'cholesterol': cholesterolController.text,
     };
 
-    final url =
-        Uri.parse('$baseUrl/api/product/${widget.barcode}');
+    final url = Uri.parse('$baseUrl/api/product/${widget.barcode}');
 
     try {
       final response = await http.put(
@@ -546,15 +558,19 @@ Widget _buildExtraPreview() {
       );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
+        if (!mounted) return;
         _showSuccessDialog("داده های اصلی با موفقیت ثبت شد");
         setState(() {
           _isMainDataReadOnly = true;
         });
         Future.microtask(_checkIfSubmissionComplete);
       } else {
-        _showErrorDialog("خطا در ثبت داده های اصلی");
+        if (!mounted) return;
+        _showErrorDialog(
+            _extractErrorMessage(response.body, "خطا در ثبت داده های اصلی"));
       }
     } catch (e) {
+      if (!mounted) return;
       _showErrorDialog("خطا در ارتباط با سرور: $e");
     }
   }
@@ -571,18 +587,21 @@ Widget _buildExtraPreview() {
       'Main_data_status': mainDataStatus,
       'Extra_data_status': '7',
       'importer': _username,
-      'monitor': '',
-      'cluster': '',
-      'child_cluster': '',
+      'monitor': widget.product.monitor ?? '',
+      'cluster': widget.product.cluster ?? '',
+      'child_cluster': widget.product.childCluster ?? '',
       'product_name': nameController.text,
       'brand': brandController.text,
-      'picture_old': '',
+      'picture_old': widget.product.pictureOld ?? '',
       'picture_new': _mainImageName,
       'picture_main_info': _infoImageName,
       'picture_extra_info': _extraImageName,
-      'product_description': '',
+      'product_description': widget.product.productDescription ?? '',
       'barcode': widget.barcode,
-      'state_of_matter': '0',
+      'state_of_matter': (widget.product.stateOfMatter != null &&
+              widget.product.stateOfMatter!.isNotEmpty)
+          ? widget.product.stateOfMatter!
+          : '0',
       'per': perController.text,
       'calorie': calorieController.text,
       'sugar': sugarController.text,
@@ -591,7 +610,7 @@ Widget _buildExtraPreview() {
       'trans_fatty_acids': transFatController.text,
       'per_ext': extraPerController.text,
       'calorie_ext': calorieExtController.text,
-      'cal_fat': '',
+      'cal_fat': widget.product.calFat ?? '',
       'total_fat': totalFatController.text,
       'saturated_fat': saturatedFatController.text,
       'unsaturated_fat': unsaturatedFatController.text,
@@ -605,30 +624,38 @@ Widget _buildExtraPreview() {
       'cholesterol': cholesterolController.text,
     };
 
-    final url =
-        Uri.parse('$baseUrl/api/product/${widget.barcode}');
-    final response = await http.put(
-      url,
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode(extraData),
-    );
+    final url = Uri.parse('$baseUrl/api/product/${widget.barcode}');
+    try {
+      final response = await http.put(
+        url,
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode(extraData),
+      );
 
-    if (response.statusCode == 200 || response.statusCode == 201) {
-      _showSuccessDialog("اطلاعات تکمیلی با موفقیت ثبت شد");
-      setState(() {
-        _isExtraDataReadOnly = true;
-      });
-      Future.microtask(_checkIfSubmissionComplete);
-    } else {
-      _showErrorDialog("خطا در ثبت اطلاعات تکمیلی");
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        if (!mounted) return;
+        _showSuccessDialog("اطلاعات تکمیلی با موفقیت ثبت شد");
+        setState(() {
+          _isExtraDataReadOnly = true;
+        });
+        Future.microtask(_checkIfSubmissionComplete);
+      } else {
+        if (!mounted) return;
+        _showErrorDialog(
+            _extractErrorMessage(response.body, "خطا در ثبت اطلاعات تکمیلی"));
+      }
+    } catch (e) {
+      if (!mounted) return;
+      _showErrorDialog("خطا در ارتباط با سرور: $e");
     }
   }
 
   void _checkIfSubmissionComplete() {
     if (_isMainDataReadOnly && _isExtraDataReadOnly) {
-      Navigator.push(
+      Navigator.pushAndRemoveUntil(
         context,
         MaterialPageRoute(builder: (ctx) => const MyHomePage()),
+        (route) => false,
       );
       _showSuccessDialog("محصول با موفقیت ثبت شد");
     }
@@ -760,12 +787,17 @@ Widget _buildExtraPreview() {
       children: [
         Expanded(
           child: ElevatedButton(
-            onPressed: () => _showImageOptions((file) {
-              setState(() {
-                _mainImage = file;
-              });
-              uploadMainImageApi(context, file);
-            }, 'main'),
+            onPressed: () => _showImageOptions((file) async {
+              final uploadedName = await uploadMainImageApi(context, file);
+              if (!mounted) return;
+              if (uploadedName != null) {
+                setState(() {
+                  _mainImage = file;
+                  _uploadedMainImageName = uploadedName;
+                });
+                _updateImageUploadStatus('main', true);
+              }
+            }),
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.black,
               shape: RoundedRectangleBorder(
@@ -789,12 +821,17 @@ Widget _buildExtraPreview() {
         const SizedBox(width: 10),
         Expanded(
           child: ElevatedButton(
-            onPressed: () => _showImageOptions((file) {
-              setState(() {
-                _infoImage = file;
-              });
-              uploadInfoImageApi(context, file);
-            }, 'info'),
+            onPressed: () => _showImageOptions((file) async {
+              final uploadedName = await uploadInfoImageApi(context, file);
+              if (!mounted) return;
+              if (uploadedName != null) {
+                setState(() {
+                  _infoImage = file;
+                  _uploadedInfoImageName = uploadedName;
+                });
+                _updateImageUploadStatus('info', true);
+              }
+            }),
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.black,
               shape: RoundedRectangleBorder(
@@ -843,12 +880,17 @@ Widget _buildExtraPreview() {
       children: [
         Expanded(
           child: ElevatedButton(
-            onPressed: () => _showImageOptions((file) {
-              setState(() {
-                _extraImage = file;
-              });
-              uploadExtraImageApi(context, file);
-            }, 'extra'),
+            onPressed: () => _showImageOptions((file) async {
+              final uploadedName = await uploadExtraImageApi(context, file);
+              if (!mounted) return;
+              if (uploadedName != null) {
+                setState(() {
+                  _extraImage = file;
+                  _uploadedExtraImageName = uploadedName;
+                });
+                _updateImageUploadStatus('extra', true);
+              }
+            }),
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.black,
               shape: RoundedRectangleBorder(
@@ -1045,9 +1087,10 @@ Widget _buildExtraPreview() {
 
   void _finishOperation() {
     if (_isMainDataReadOnly) {
-      Navigator.push(
+      Navigator.pushAndRemoveUntil(
         context,
         MaterialPageRoute(builder: (ctx) => const MyHomePage()),
+        (route) => false,
       );
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
