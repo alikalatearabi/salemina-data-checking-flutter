@@ -1,13 +1,12 @@
 import 'dart:convert';
-import 'package:http/http.dart' as http;
+import 'package:salemina_data/services/api.dart';
 import 'package:salemina_data/constants.dart';
 
 Future<Map<String, dynamic>> fetchProfileData(String username) async {
-  final url =
-      Uri.parse('$baseUrl/api/product/status/$username');
+  final url = Uri.parse('$baseUrl/api/product/status/${Uri.encodeComponent(username)}');
 
   try {
-    final response = await http.get(url);
+    final response = await api.get(url);
 
     if (response.statusCode == 200) {
       return jsonDecode(response.body) as Map<String, dynamic>;

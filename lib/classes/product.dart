@@ -1,4 +1,3 @@
-
 class Product {
   String? status;
   String? childCluster;

@@ -1,34 +1,29 @@
-import 'dart:core';
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:salemina_data/screens/home/home.dart';
 import 'package:salemina_data/screens/login/login.dart';
-import 'package:salemina_data/screens/product/exist_product_page.dart';
-import 'package:salemina_data/screens/product/product_page.dart';
-
-class MyHttpOverrides extends HttpOverrides {
-  @override
-  HttpClient createHttpClient(SecurityContext? context) {
-    return super.createHttpClient(context)
-      ..badCertificateCallback =
-          (X509Certificate cert, String host, int port) => true;
-  }
-}
+import 'package:salemina_data/services/api.dart';
+import 'package:salemina_data/ui/theme.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() async {
-  HttpOverrides.global = MyHttpOverrides();
-  runApp(const MyApp());
+  WidgetsFlutterBinding.ensureInitialized();
+  final prefs = await SharedPreferences.getInstance();
+  runApp(MyApp(loggedIn: prefs.getString('token') != null));
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  final bool loggedIn;
+
+  const MyApp({super.key, required this.loggedIn});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: navigatorKey,
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(fontFamily: 'Yekan'),
-      home: const LoginPage(),
+      theme: appTheme,
+      builder: (context, child) => Directionality(textDirection: TextDirection.rtl, child: child!),
+      home: loggedIn ? const MyHomePage() : const LoginPage(),
     );
   }
 }
